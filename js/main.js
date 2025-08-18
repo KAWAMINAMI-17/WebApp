@@ -4,6 +4,30 @@ document.addEventListener('DOMContentLoaded', () => {
     const searchInput = document.getElementById('search-input');
     const searchResultsContainer = document.getElementById('search-results');
     const debugButton = document.getElementById('debug-button');
+    const apiKeyInput = document.getElementById('api-key-input');
+    const saveApiKeyButton = document.getElementById('save-api-key-button');
+
+    const API_BASE_URL = 'https://www.bungie.net/Platform';
+    const API_KEY_STORAGE_KEY = 'bungie_api_key';
+
+    /**
+     * localStorageからAPIキーを取得します。
+     * @returns {string|null} 保存されているAPIキー、またはnull
+     */
+    const getApiKey = () => localStorage.getItem(API_KEY_STORAGE_KEY);
+
+    /**
+     * APIキーをlocalStorageに保存します。
+     */
+    const saveApiKey = () => {
+        const newApiKey = apiKeyInput.value.trim();
+        if (newApiKey) {
+            localStorage.setItem(API_KEY_STORAGE_KEY, newApiKey);
+            alert('APIキーを保存しました。');
+        } else {
+            alert('APIキーを入力してください。');
+        }
+    };
 
     /**
      * APIから取得した検索結果をHTMLに描画します。
@@ -61,17 +85,10 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        // 設定ファイルが読み込まれているか、APIキーが設定されているかチェック
-        if (typeof window.BUNGIE_API_CONFIG === 'undefined' || !window.BUNGIE_API_CONFIG.API_KEY) {
-            alert('警告: API設定ファイル(js/config.js)が読み込まれていないか、APIキーが設定されていません。');
-            searchResultsContainer.innerHTML = '<p style="color: red;">API設定が不完全です。`js/config.js`を確認してください。</p>';
-            return;
-        }
-
-        // APIキーがデフォルト値のままかチェック
-        if (window.BUNGIE_API_CONFIG.API_KEY === 'YOUR_API_KEY_HERE') {
-            alert('警告: Bungie.net APIキーが設定されていません。js/config.js ファイルを編集してください。');
-            searchResultsContainer.innerHTML = '<p style="color: red;">APIキーが設定されていません。アプリケーションを正しく動作させるには、Bungie.netでAPIキーを取得し、`js/config.js`ファイルに設定する必要があります。</p>';
+        const apiKey = getApiKey();
+        if (!apiKey) {
+            alert('APIキーが設定されていません。左のフォームからAPIキーを入力して保存してください。');
+            searchResultsContainer.innerHTML = '<p style="color: red;">APIキーが設定されていません。</p>';
             return;
         }
 
@@ -79,15 +96,13 @@ document.addEventListener('DOMContentLoaded', () => {
         searchResultsContainer.innerHTML = '<p>検索中...</p>';
 
         try {
-            // Bungie.net APIのエンドポイントを構築 (設定ファイルの値を使用)
-            // DestinyInventoryItemDefinition は武器、防具、パークなど様々なアイテムを含みます
-            const endpoint = `${window.BUNGIE_API_CONFIG.API_BASE_URL}/Destiny2/Armory/Search/DestinyInventoryItemDefinition/${encodeURIComponent(searchTerm)}/0`;
+            const endpoint = `${API_BASE_URL}/Destiny2/Armory/Search/DestinyInventoryItemDefinition/${encodeURIComponent(searchTerm)}/0`;
 
             // fetch APIを使ってリクエストを送信
             const response = await fetch(endpoint, {
                 method: 'GET',
                 headers: {
-                    'X-API-Key': window.BUNGIE_API_CONFIG.API_KEY
+                    'X-API-Key': apiKey
                 }
             });
 
@@ -119,55 +134,71 @@ document.addEventListener('DOMContentLoaded', () => {
      * 特定のアイテム（ギャラルホルン）を取得してAPI接続をテストします。
      */
     const handleDebug = async () => {
-        // --- ここにテスト用のAPIキーを直接入力してください ---
-        const localDebugApiKey = 'b87abc51664d4ee78aa3016265082b11';
+        // --- デバッグ用のサンプル武器ハッシュリスト ---
+        const sampleWeaponHashes = [
+            '1363886209', // ギャラルホルン (Exotic)
+            '347366834',  // 切り札 (Exotic)
+            '4221919371', // フェイトブリンガー (Legendary)
+            '2923282663', // IKELOS_SMG_v1.0.3 (Legendary)
+            '4224822420', // 悲嘆 (Exotic Sword)
+            '853939957',  // リザレクション・レメディ (Rare)
+        ];
 
-        // APIキーが入力されているかチェック
-        if (!localDebugApiKey || localDebugApiKey === 'YOUR_DEBUG_API_KEY_HERE') {
-            alert('警告: デバッグ用のAPIキーが設定されていません。js/main.js の handleDebug 関数を編集してください。');
-            searchResultsContainer.innerHTML = '<p style="color: red;">デバッグ用のAPIキーが設定されていません。<br>`js/main.js`の`handleDebug`関数を編集してください。</p>';
+        const apiKey = getApiKey();
+        if (!apiKey) {
+            alert('APIキーが設定されていません。左のフォームからAPIキーを入力して保存してください。');
+            searchResultsContainer.innerHTML = '<p style="color: red;">APIキーが設定されていません。</p>';
             return;
         }
 
-        searchResultsContainer.innerHTML = '<p>デバッグAPIを呼び出し中...</p>';
+        searchResultsContainer.innerHTML = '<p>サンプル武器リストを読み込み中...</p>';
 
         try {
-            // APIベースURLはconfig.jsから取得を試み、なければデフォルト値を使用
-            const apiBaseUrl = window.BUNGIE_API_CONFIG?.API_BASE_URL || 'https://www.bungie.net/Platform';
-            // Destiny 2のギャラルホルンのハッシュ値は 1363886209
-            const itemHash = '1363886209';
-            const endpoint = `${apiBaseUrl}/Destiny2/Manifest/DestinyInventoryItemDefinition/${itemHash}/`;
+            const apiBaseUrl = API_BASE_URL;
 
-            const response = await fetch(endpoint, {
-                method: 'GET',
-                headers: {
-                    'X-API-Key': localDebugApiKey
-                }
+            // 各武器の情報を取得するAPIリクエストのPromise配列を作成
+            const weaponPromises = sampleWeaponHashes.map(hash => {
+                const endpoint = `${apiBaseUrl}/Destiny2/Manifest/DestinyInventoryItemDefinition/${hash}/`;
+                return fetch(endpoint, {
+                    headers: { 'X-API-Key': apiKey }
+                }).then(response => {
+                    if (!response.ok) throw new Error(`ハッシュ ${hash} の取得に失敗`);
+                    return response.json();
+                });
             });
 
-            if (!response.ok) {
-                throw new Error(`APIリクエストに失敗しました。ステータス: ${response.status}`);
+            // すべてのAPIリクエストが完了するのを待つ
+            const responses = await Promise.all(weaponPromises);
+
+            // レスポンスから必要なデータを抽出し、displayResultsが期待する形式に変換
+            const weaponData = responses
+                .filter(res => res.ErrorCode === 1) // 成功したレスポンスのみフィルタリング
+                .map(res => ({
+                    displayProperties: res.Response.displayProperties,
+                    inventory: res.Response.inventory,
+                    itemTypeAndTierDisplayName: res.Response.itemTypeAndTierDisplayName,
+                    hash: res.Response.hash
+                }));
+
+            if (weaponData.length === 0) {
+                throw new Error('武器情報の取得に失敗しました。');
             }
-
-            const data = await response.json();
-
-            if (data.ErrorCode !== 1) {
-                throw new Error(`Bungie.net APIエラー: ${data.Message}`);
-            }
-
-            const itemName = data.Response.displayProperties.name;
-            console.log('デバッグ成功:', itemName); // "ギャラルホルン"
             
-            // 画面に成功メッセージを表示
-            searchResultsContainer.innerHTML = `<p style="color: green; font-weight: bold;">デバッグ成功！ APIから「${itemName}」の情報を取得できました。詳細はデベロッパーコンソールを確認してください。</p>`;
+            // 取得した武器リストを描画関数に渡す
+            displayResults(weaponData);
         } catch (error) {
             console.error('デバッグ処理中にエラーが発生しました:', error);
             searchResultsContainer.innerHTML = `<p style="color: red;">デバッグ中にエラーが発生しました: ${error.message}</p>`;
         }
     };
 
+    // --- 初期化処理 ---
+    // ページ読み込み時に保存されているAPIキーを入力欄に設定
+    apiKeyInput.value = getApiKey() || '';
+
     // --- イベントリスナーの設定 ---
     // フォームが送信されたときに handleSearch 関数を実行する
     searchForm.addEventListener('submit', handleSearch);
     debugButton.addEventListener('click', handleDebug);
+    saveApiKeyButton.addEventListener('click', saveApiKey);
 });

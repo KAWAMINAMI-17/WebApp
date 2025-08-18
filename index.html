@@ -20,9 +20,14 @@
                     <input type="text" id="search-input" name="query" placeholder="例: ギャラルホルン" required>
                     <button type="submit">検索</button>
                 </form>
+                <div class="api-key-section">
+                    <label for="api-key-input">Bungie.net APIキー:</label>
+                    <input type="password" id="api-key-input" placeholder="APIキーを入力">
+                    <button type="button" id="save-api-key-button">キーを保存</button>
+                </div>
                 <div class="debug-section">
-                    <p><small>APIキーの設定を確認するには、以下のボタンをクリックしてください。</small></p>
-                    <button type="button" id="debug-button">API接続テスト</button>
+                    <p><small>サンプル武器リストを表示して、API接続と表示をテストします。</small></p>
+                    <button type="button" id="debug-button">サンプル表示</button>
                 </div>
             </section>
     
@@ -39,7 +44,6 @@
         <p>Powered by Bungie.net API</p>
     </footer>
 
-    <script src="js/config.js"></script>
     <script src="js/main.js"></script>
 </body>
 </html>
