@@ -114,3 +114,24 @@ button[type="submit"]:hover {
 .item-info h3, .item-info p {
     margin: 0;
 }
+
+/* 検索結果テーブルのスタイル */
+.results-table {
+    width: 100%;
+    border-collapse: collapse; /* セルの境界線を重ねる */
+    margin-top: 1rem;
+}
+
+.results-table th,
+.results-table td {
+    padding: 0.75rem;
+    text-align: left;
+    border-bottom: 1px solid #dddfe2;
+    vertical-align: middle; /* セル内のコンテンツを上下中央に揃える */
+}
+
+.results-table th {
+    background-color: #f0f2f5; /* ヘッダーの背景色 */
+    font-weight: 600; /* ヘッダーの文字を少し太くする */
+    color: #333;
+}

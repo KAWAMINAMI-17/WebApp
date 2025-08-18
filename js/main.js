@@ -17,22 +17,29 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // 検索結果をリストとして表示するHTMLを生成
         const resultsHtml = `
-            <ul>
-                ${results.map(result => {
+            <table class="results-table">
+                <thead>
+                    <tr>
+                        <th>アイコン</th>
+                        <th>名前</th>
+                        <th>種類</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${results.map(result => {
                     const item = result.displayProperties;
                     // アイコンが存在しない場合があるため、フォールバックを設定
                     const iconSrc = item.hasIcon ? `https://www.bungie.net${item.icon}` : '';
                     return `
-                        <li>
-                            <img src="${iconSrc}" alt="${item.name}" class="item-icon">
-                            <div class="item-info">
-                                <h3>${item.name}</h3>
-                                <p>${result.itemTypeAndTierDisplayName || 'アイテム'}</p>
-                            </div>
-                        </li>
+                        <tr>
+                            <td><img src="${iconSrc}" alt="${item.name}" class="item-icon"></td>
+                            <td>${item.name}</td>
+                            <td>${result.itemTypeAndTierDisplayName || 'アイテム'}</td>
+                        </tr>
                     `;
                 }).join('')}
-            </ul>
+                </tbody>
+            </table>
         `;
         searchResultsContainer.innerHTML = resultsHtml;
     };
