@@ -3,6 +3,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const searchForm = document.getElementById('search-form');
     const searchInput = document.getElementById('search-input');
     const searchResultsContainer = document.getElementById('search-results');
+    const debugButton = document.getElementById('debug-button');
 
     /**
      * APIから取得した検索結果をHTMLに描画します。
@@ -28,10 +29,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 <tbody>
                     ${results.map(result => {
                     const item = result.displayProperties;
+                    const tierTypeName = result.inventory?.tierTypeName || 'Common';
+                    // レアリティ名からCSSクラスを生成 (例: "Exotic" -> "rarity-exotic")
+                    const rarityClass = `rarity-${tierTypeName.toLowerCase().replace(/\s/g, '-')}`;
+
                     // アイコンが存在しない場合があるため、フォールバックを設定
                     const iconSrc = item.hasIcon ? `https://www.bungie.net${item.icon}` : '';
                     return `
-                        <tr>
+                        <tr class="${rarityClass}">
                             <td><img src="${iconSrc}" alt="${item.name}" class="item-icon"></td>
                             <td>${item.name}</td>
                             <td>${result.itemTypeAndTierDisplayName || 'アイテム'}</td>
@@ -109,7 +114,55 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
+    /**
+     * デバッグボタンのクリックイベントを処理します。
+     * 特定のアイテム（ギャラルホルン）を取得してAPI接続をテストします。
+     */
+    const handleDebug = async () => {
+        // APIキーが設定されているかチェック
+        if (typeof window.BUNGIE_API_CONFIG === 'undefined' || !window.BUNGIE_API_CONFIG.API_KEY || window.BUNGIE_API_CONFIG.API_KEY === 'YOUR_API_KEY_HERE') {
+            alert('警告: Bungie.net APIキーが設定されていません。js/config.js ファイルを編集してください。');
+            searchResultsContainer.innerHTML = '<p style="color: red;">APIキーが設定されていません。`js/config.js`を確認してください。</p>';
+            return;
+        }
+
+        searchResultsContainer.innerHTML = '<p>デバッグAPIを呼び出し中...</p>';
+
+        try {
+            // Destiny 2のギャラルホルンのハッシュ値は 1363886209
+            const itemHash = '1363886209';
+            const endpoint = `${window.BUNGIE_API_CONFIG.API_BASE_URL}/Destiny2/Manifest/DestinyInventoryItemDefinition/${itemHash}/`;
+
+            const response = await fetch(endpoint, {
+                method: 'GET',
+                headers: {
+                    'X-API-Key': window.BUNGIE_API_CONFIG.API_KEY
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error(`APIリクエストに失敗しました。ステータス: ${response.status}`);
+            }
+
+            const data = await response.json();
+
+            if (data.ErrorCode !== 1) {
+                throw new Error(`Bungie.net APIエラー: ${data.Message}`);
+            }
+
+            const itemName = data.Response.displayProperties.name;
+            console.log('デバッグ成功:', itemName); // "ギャラルホルン"
+            
+            // 画面に成功メッセージを表示
+            searchResultsContainer.innerHTML = `<p style="color: green; font-weight: bold;">デバッグ成功！ APIから「${itemName}」の情報を取得できました。詳細はデベロッパーコンソールを確認してください。</p>`;
+        } catch (error) {
+            console.error('デバッグ処理中にエラーが発生しました:', error);
+            searchResultsContainer.innerHTML = `<p style="color: red;">デバッグ中にエラーが発生しました: ${error.message}</p>`;
+        }
+    };
+
     // --- イベントリスナーの設定 ---
     // フォームが送信されたときに handleSearch 関数を実行する
     searchForm.addEventListener('submit', handleSearch);
+    debugButton.addEventListener('click', handleDebug);
 });

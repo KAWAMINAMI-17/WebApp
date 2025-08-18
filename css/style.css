@@ -135,3 +135,63 @@ button[type="submit"]:hover {
     font-weight: 600; /* ヘッダーの文字を少し太くする */
     color: #333;
 }
+
+/* デバッグセクションのスタイル */
+.debug-section {
+    margin-top: 1.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid #dddfe2;
+}
+
+.debug-section p {
+    margin: 0 0 0.5rem 0;
+    color: #606770;
+}
+
+#debug-button {
+    width: 100%;
+    padding: 0.75rem;
+    border-radius: 6px;
+    box-sizing: border-box;
+    font-weight: bold;
+    border: none;
+    cursor: pointer;
+    transition: background-color 0.2s;
+    background-color: #6c757d; /* グレー系の背景色 */
+    color: white;
+}
+
+#debug-button:hover {
+    background-color: #5a6268;
+}
+
+/* --- レアリティごとのスタイル --- */
+/*
+   各レアリティに対応するクラスを持つテーブル行(tr)に、
+   左側のボーダーで色を付けて視覚的に区別しやすくします。
+*/
+.results-table tr[class^="rarity-"] {
+    /* 属性セレクタで 'rarity-' で始まるクラスを持つすべての行に適用 */
+    border-left: 5px solid transparent;
+    transition: background-color 0.2s;
+}
+
+.results-table tr.rarity-exotic {
+    border-left-color: #ceae33; /* エキゾチック (ゴールド) */
+}
+
+.results-table tr.rarity-legendary {
+    border-left-color: #522f65; /* レジェンダリー (紫) */
+}
+
+.results-table tr.rarity-rare {
+    border-left-color: #5076a3; /* レア (青) */
+}
+
+.results-table tr.rarity-uncommon {
+    border-left-color: #366f42; /* アンコモン (緑) */
+}
+
+.results-table tr.rarity-common {
+    border-left-color: #c3bcb4; /* コモン (白/グレー) */
+}
