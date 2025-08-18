@@ -119,24 +119,29 @@ document.addEventListener('DOMContentLoaded', () => {
      * 特定のアイテム（ギャラルホルン）を取得してAPI接続をテストします。
      */
     const handleDebug = async () => {
-        // APIキーが設定されているかチェック
-        if (typeof window.BUNGIE_API_CONFIG === 'undefined' || !window.BUNGIE_API_CONFIG.API_KEY || window.BUNGIE_API_CONFIG.API_KEY === 'YOUR_API_KEY_HERE') {
-            alert('警告: Bungie.net APIキーが設定されていません。js/config.js ファイルを編集してください。');
-            searchResultsContainer.innerHTML = '<p style="color: red;">APIキーが設定されていません。`js/config.js`を確認してください。</p>';
+        // --- ここにテスト用のAPIキーを直接入力してください ---
+        const localDebugApiKey = 'b87abc51664d4ee78aa3016265082b11';
+
+        // APIキーが入力されているかチェック
+        if (!localDebugApiKey || localDebugApiKey === 'YOUR_DEBUG_API_KEY_HERE') {
+            alert('警告: デバッグ用のAPIキーが設定されていません。js/main.js の handleDebug 関数を編集してください。');
+            searchResultsContainer.innerHTML = '<p style="color: red;">デバッグ用のAPIキーが設定されていません。<br>`js/main.js`の`handleDebug`関数を編集してください。</p>';
             return;
         }
 
         searchResultsContainer.innerHTML = '<p>デバッグAPIを呼び出し中...</p>';
 
         try {
+            // APIベースURLはconfig.jsから取得を試み、なければデフォルト値を使用
+            const apiBaseUrl = window.BUNGIE_API_CONFIG?.API_BASE_URL || 'https://www.bungie.net/Platform';
             // Destiny 2のギャラルホルンのハッシュ値は 1363886209
             const itemHash = '1363886209';
-            const endpoint = `${window.BUNGIE_API_CONFIG.API_BASE_URL}/Destiny2/Manifest/DestinyInventoryItemDefinition/${itemHash}/`;
+            const endpoint = `${apiBaseUrl}/Destiny2/Manifest/DestinyInventoryItemDefinition/${itemHash}/`;
 
             const response = await fetch(endpoint, {
                 method: 'GET',
                 headers: {
-                    'X-API-Key': window.BUNGIE_API_CONFIG.API_KEY
+                    'X-API-Key': localDebugApiKey
                 }
             });
 
