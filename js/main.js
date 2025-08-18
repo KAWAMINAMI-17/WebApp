@@ -174,7 +174,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const resultsTbody = document.getElementById('results-tbody');
         const debugStatus = document.getElementById('debug-status');
         
-        const apiKey = getApiKey();
         const apiBaseUrl = API_BASE_URL;
         let loadedCount = 0;
 
@@ -183,7 +182,8 @@ document.addEventListener('DOMContentLoaded', () => {
             try {
                 const endpoint = `${apiBaseUrl}/Destiny2/Manifest/DestinyInventoryItemDefinition/${hash}/`;
                 const response = await fetch(endpoint, {
-                    headers: { 'X-API-Key': apiKey }
+                    method: 'GET',
+                    headers: { 'X-API-Key': apiKey },
                 });
 
                 if (!response.ok) {
