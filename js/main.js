@@ -5,6 +5,38 @@ document.addEventListener('DOMContentLoaded', () => {
     const searchResultsContainer = document.getElementById('search-results');
 
     /**
+     * APIから取得した検索結果をHTMLに描画します。
+     * @param {Array} results - Bungie.net APIから返されたアイテムの配列
+     */
+    const displayResults = (results) => {
+        // 結果が0件の場合のメッセージ
+        if (!results || results.length === 0) {
+            searchResultsContainer.innerHTML = '<p>検索結果が見つかりませんでした。</p>';
+            return;
+        }
+
+        // 検索結果をリストとして表示するHTMLを生成
+        const resultsHtml = `
+            <ul>
+                ${results.map(result => {
+                    const item = result.displayProperties;
+                    // アイコンが存在しない場合があるため、フォールバックを設定
+                    const iconSrc = item.hasIcon ? `https://www.bungie.net${item.icon}` : '';
+                    return `
+                        <li>
+                            <img src="${iconSrc}" alt="${item.name}" class="item-icon">
+                            <div class="item-info">
+                                <h3>${item.name}</h3>
+                                <p>${result.itemTypeAndTierDisplayName || 'アイテム'}</p>
+                            </div>
+                        </li>
+                    `;
+                }).join('')}
+            </ul>
+        `;
+        searchResultsContainer.innerHTML = resultsHtml;
+    };
+    /**
      * フォームの送信イベントを処理し、Bungie.net APIを呼び出します。
      * @param {Event} event - フォームの送信イベント
      */
@@ -37,7 +69,7 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             // Bungie.net APIのエンドポイントを構築 (設定ファイルの値を使用)
             // DestinyInventoryItemDefinition は武器、防具、パークなど様々なアイテムを含みます
-            const endpoint = `${window.BUNGIE_API_CONFIG.API_BASE_URL}/Destiny2/Armory/Search/DestinyInventoryItemDefinition/${encodeURIComponent(searchTerm)}/`;
+            const endpoint = `${window.BUNGIE_API_CONFIG.API_BASE_URL}/Destiny2/Armory/Search/DestinyInventoryItemDefinition/${encodeURIComponent(searchTerm)}/0`;
 
             // fetch APIを使ってリクエストを送信
             const response = await fetch(endpoint, {
@@ -62,12 +94,8 @@ document.addEventListener('DOMContentLoaded', () => {
             // 取得したデータをコンソールに出力します
             console.log('APIからのレスポンス:', data);
 
-            // TODO: ここで結果を画面に描画する処理を呼び出す
-            const results = data.Response.results.results;
-            searchResultsContainer.innerHTML = results && results.length > 0
-                ? `<p>${results.length}件のアイテムが見つかりました。詳細はデベロッパーコンソールを確認してください。</p>`
-                : '<p>検索結果が見つかりませんでした。</p>';
-
+            // 取得した結果を描画関数に渡す
+            displayResults(data.Response?.results?.results);
         } catch (error) {
             console.error('検索処理中にエラーが発生しました:', error);
             searchResultsContainer.innerHTML = `<p style="color: red;">エラーが発生しました: ${error.message}</p>`;
