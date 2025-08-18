@@ -30,6 +30,27 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     /**
+     * APIの結果オブジェクトから単一のテーブル行HTMLを生成します。
+     * @param {object} result - APIから返された単一のアイテム結果オブジェクト
+     * @returns {string} テーブル行のHTML文字列
+     */
+    const createResultRowHtml = (result) => {
+        const item = result.displayProperties;
+        const tierTypeName = result.inventory?.tierTypeName || 'Common';
+        // レアリティ名からCSSクラスを生成 (例: "Exotic" -> "rarity-exotic")
+        const rarityClass = `rarity-${tierTypeName.toLowerCase().replace(/\s/g, '-')}`;
+
+        // アイコンが存在しない場合があるため、フォールバックを設定
+        const iconSrc = item.hasIcon ? `https://www.bungie.net${item.icon}` : '';
+        return `
+            <tr class="${rarityClass}">
+                <td><img src="${iconSrc}" alt="${item.name}" class="item-icon"></td>
+                <td>${item.name}</td>
+                <td>${result.itemTypeAndTierDisplayName || 'アイテム'}</td>
+            </tr>
+        `;
+    };
+    /**
      * APIから取得した検索結果をHTMLに描画します。
      * @param {Array} results - Bungie.net APIから返されたアイテムの配列
      */
@@ -51,22 +72,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     </tr>
                 </thead>
                 <tbody>
-                    ${results.map(result => {
-                    const item = result.displayProperties;
-                    const tierTypeName = result.inventory?.tierTypeName || 'Common';
-                    // レアリティ名からCSSクラスを生成 (例: "Exotic" -> "rarity-exotic")
-                    const rarityClass = `rarity-${tierTypeName.toLowerCase().replace(/\s/g, '-')}`;
-
-                    // アイコンが存在しない場合があるため、フォールバックを設定
-                    const iconSrc = item.hasIcon ? `https://www.bungie.net${item.icon}` : '';
-                    return `
-                        <tr class="${rarityClass}">
-                            <td><img src="${iconSrc}" alt="${item.name}" class="item-icon"></td>
-                            <td>${item.name}</td>
-                            <td>${result.itemTypeAndTierDisplayName || 'アイテム'}</td>
-                        </tr>
-                    `;
-                }).join('')}
+                    ${results.map(createResultRowHtml).join('')}
                 </tbody>
             </table>
         `;
@@ -151,45 +157,56 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        searchResultsContainer.innerHTML = '<p>サンプル武器リストを読み込み中...</p>';
+        // 先にテーブルの骨格とステータス表示用の要素を準備
+        searchResultsContainer.innerHTML = `
+            <table class="results-table">
+                <thead>
+                    <tr>
+                        <th>アイコン</th>
+                        <th>名前</th>
+                        <th>種類</th>
+                    </tr>
+                </thead>
+                <tbody id="results-tbody"></tbody>
+            </table>
+            <p id="debug-status" style="margin-top: 1rem; color: #606770;"></p>
+        `;
+        const resultsTbody = document.getElementById('results-tbody');
+        const debugStatus = document.getElementById('debug-status');
+        
+        const apiKey = getApiKey();
+        const apiBaseUrl = API_BASE_URL;
+        let loadedCount = 0;
 
-        try {
-            const apiBaseUrl = API_BASE_URL;
-
-            // 各武器の情報を取得するAPIリクエストのPromise配列を作成
-            const weaponPromises = sampleWeaponHashes.map(hash => {
+        // for...of ループを使い、各武器を順番に処理する
+        for (const hash of sampleWeaponHashes) {
+            try {
                 const endpoint = `${apiBaseUrl}/Destiny2/Manifest/DestinyInventoryItemDefinition/${hash}/`;
-                return fetch(endpoint, {
+                const response = await fetch(endpoint, {
                     headers: { 'X-API-Key': apiKey }
-                }).then(response => {
-                    if (!response.ok) throw new Error(`ハッシュ ${hash} の取得に失敗`);
-                    return response.json();
                 });
-            });
 
-            // すべてのAPIリクエストが完了するのを待つ
-            const responses = await Promise.all(weaponPromises);
+                if (!response.ok) {
+                    console.warn(`ハッシュ ${hash} の取得に失敗 (HTTP Status: ${response.status})`);
+                    continue; // エラーの場合は次の武器へ
+                }
 
-            // レスポンスから必要なデータを抽出し、displayResultsが期待する形式に変換
-            const weaponData = responses
-                .filter(res => res.ErrorCode === 1) // 成功したレスポンスのみフィルタリング
-                .map(res => ({
-                    displayProperties: res.Response.displayProperties,
-                    inventory: res.Response.inventory,
-                    itemTypeAndTierDisplayName: res.Response.itemTypeAndTierDisplayName,
-                    hash: res.Response.hash
-                }));
-
-            if (weaponData.length === 0) {
-                throw new Error('武器情報の取得に失敗しました。');
+                const data = await response.json();
+                if (data.ErrorCode === 1) {
+                    // 成功した場合、テーブルに行を追加
+                    const rowHtml = createResultRowHtml(data.Response);
+                    resultsTbody.insertAdjacentHTML('beforeend', rowHtml);
+                    loadedCount++;
+                } else {
+                    console.warn(`ハッシュ ${hash} の取得でAPIエラー: ${data.Message}`);
+                }
+            } catch (error) {
+                console.error(`ハッシュ ${hash} の処理中にエラーが発生しました:`, error);
             }
-            
-            // 取得した武器リストを描画関数に渡す
-            displayResults(weaponData);
-        } catch (error) {
-            console.error('デバッグ処理中にエラーが発生しました:', error);
-            searchResultsContainer.innerHTML = `<p style="color: red;">デバッグ中にエラーが発生しました: ${error.message}</p>`;
+            // 1件処理するごとにステータスを更新
+            debugStatus.textContent = `読み込み中: ${loadedCount} / ${sampleWeaponHashes.length} 件`;
         }
+        debugStatus.textContent = `読み込み完了: ${loadedCount} 件の武器情報を表示しました。`;
     };
 
     // --- 初期化処理 ---
