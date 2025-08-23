@@ -82,7 +82,7 @@ document.addEventListener('DOMContentLoaded', () => {
      * フォームの送信イベントを処理し、Bungie.net APIを呼び出します。
      * @param {Event} event - フォームの送信イベント
      */
-    const handleSearch = async (event) => {
+    const handleSearch = (event) => {
         event.preventDefault(); // フォームのデフォルトの送信動作（ページ再読み込み）をキャンセル
 
         const searchTerm = searchInput.value.trim();
@@ -101,38 +101,43 @@ document.addEventListener('DOMContentLoaded', () => {
         // 検索中に「検索中...」というメッセージを表示
         searchResultsContainer.innerHTML = '<p>検索中...</p>';
 
-        try {
-            const endpoint = `${API_BASE_URL}/Destiny2/Armory/Search/DestinyInventoryItemDefinition/${encodeURIComponent(searchTerm)}/0`;
+        const xhr = new XMLHttpRequest();
+        const endpoint = `${API_BASE_URL}/Destiny2/Armory/Search/DestinyInventoryItemDefinition/${encodeURIComponent(searchTerm)}/0`;
 
-            // fetch APIを使ってリクエストを送信
-            const response = await fetch(endpoint, {
-                method: 'GET',
-                headers: {
-                    'X-API-Key': apiKey
+        xhr.open('GET', endpoint, true);
+        xhr.setRequestHeader('X-API-Key', apiKey);
+
+        xhr.onreadystatechange = function() {
+            if (this.readyState === 4) { // リクエスト完了
+                if (this.status === 200) { // 通信成功
+                    try {
+                        const data = JSON.parse(this.responseText);
+                        // Bungie.net APIが返す内部的なエラーコードをチェック (1は成功)
+                        if (data.ErrorCode !== 1) {
+                            throw new Error(`Bungie.net APIエラー: ${data.Message}`);
+                        }
+                        console.log('APIからのレスポンス:', data);
+                        displayResults(data.Response?.results?.results);
+                    } catch (error) {
+                        console.error('検索処理中にエラーが発生しました:', error);
+                        searchResultsContainer.innerHTML = `<p style="color: red;">エラーが発生しました: ${error.message}</p>`;
+                    }
+                } else {
+                    // HTTPエラー
+                    const errorMessage = `APIリクエストに失敗しました。ステータス: ${this.status}`;
+                    console.error('検索処理中にエラーが発生しました:', new Error(errorMessage));
+                    searchResultsContainer.innerHTML = `<p style="color: red;">エラーが発生しました: ${errorMessage}</p>`;
                 }
-            });
-
-            // HTTPステータスコードが200番台でない場合はエラーを投げる
-            if (!response.ok) {
-                throw new Error(`APIリクエストに失敗しました。ステータス: ${response.status}`);
             }
+        };
 
-            const data = await response.json();
+        xhr.onerror = function() {
+            const errorMessage = 'ネットワークエラーが発生しました。接続を確認してください。';
+            console.error('検索処理中にエラーが発生しました:', new Error(errorMessage));
+            searchResultsContainer.innerHTML = `<p style="color: red;">エラーが発生しました: ${errorMessage}</p>`;
+        };
 
-            // Bungie.net APIが返す内部的なエラーコードをチェック (1は成功)
-            if (data.ErrorCode !== 1) {
-                throw new Error(`Bungie.net APIエラー: ${data.Message}`);
-            }
-
-            // 取得したデータをコンソールに出力します
-            console.log('APIからのレスポンス:', data);
-
-            // 取得した結果を描画関数に渡す
-            displayResults(data.Response?.results?.results);
-        } catch (error) {
-            console.error('検索処理中にエラーが発生しました:', error);
-            searchResultsContainer.innerHTML = `<p style="color: red;">エラーが発生しました: ${error.message}</p>`;
-        }
+        xhr.send();
     };
 
     /**
