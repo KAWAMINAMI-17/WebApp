@@ -192,8 +192,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
 
                 if (!response.ok) {
-                    console.warn(`ハッシュ ${hash} の取得に失敗 (HTTP Status: ${response.status})`);
-                    continue; // エラーの場合は次の武器へ
+                    const errorMessage = `取得失敗 (Status: ${response.status})`;
+                    console.warn(`ハッシュ ${hash} の取得に失敗: ${errorMessage}`);
+                    // エラー情報をテーブルに表示
+                    const errorRowHtml = `
+                        <tr class="rarity-common">
+                            <td>-</td>
+                            <td>ハッシュ: ${hash}</td>
+                            <td>${errorMessage}</td>
+                        </tr>`;
+                    resultsTbody.insertAdjacentHTML('beforeend', errorRowHtml);
+                    continue; // 次の武器へ
                 }
 
                 const data = await response.json();

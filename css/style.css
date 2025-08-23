@@ -195,9 +195,12 @@ button[type="submit"]:hover {
     border: none;
     cursor: pointer;
     transition: background-color 0.2s;
-    background-color: #6c757d; /* グレー系の背景色 */
     color: white;
 }
+
+#debug-button {
+    background-color: #6c757d; /* グレー系の背景色 */
+    }
 
 #debug-button:hover {
     background-color: #5a6268;
